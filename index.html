@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Classificar e-mails — AutoU MVP</title>
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --card: #fff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --primary: #2563eb;
+            --primary-strong: #1e40af;
+            --border: #e5e7eb;
+            --ok: #059669;
+            --warn: #b45309;
+            --error: #dc2626;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0b0f14;
+                --card: #0f1720;
+                --text: #e5e7eb;
+                --muted: #9ca3af;
+                --primary: #3b82f6;
+                --primary-strong: #1d4ed8;
+                --border: #1f2937;
+                --ok: #10b981;
+                --warn: #f59e0b;
+                --error: #f87171;
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .wrap {
+            max-width: 920px;
+            margin: 40px auto;
+            padding: 0 16px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+        }
+
+        h1 {
+            margin: 0 0 12px 0;
+            font-size: 22px
+        }
+
+        p.description {
+            margin-top: 0;
+            color: var(--muted);
+            font-size: 14px
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+            margin: 12px 0 16px 0
+        }
+
+        .tab {
+            appearance: none;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 10px 14px;
+            border-radius: 10px 10px 0 0;
+            color: var(--muted);
+        }
+
+        .tab[aria-selected="true"] {
+            color: var(--text);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-bottom-color: var(--card);
+        }
+
+        .tab:focus {
+            outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent)
+        }
+
+        .panel {
+            display: none
+        }
+
+        .panel.active {
+            display: block
+        }
+
+        /* Form / controls */
+        form .group {
+            margin-top: 8px
+        }
+
+        label {
+            display: inline-block;
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 8px
+        }
+
+        /* Dropzone */
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+            background: color-mix(in srgb, var(--card) 97%, black 3%);
+            transition: border-color .2s ease, background .2s ease;
+            cursor: pointer;
+        }
+
+        .dropzone.highlight {
+            border-color: var(--primary);
+            background: color-mix(in srgb, var(--primary) 8%, transparent);
+            color: var(--text);
+        }
+
+        .dropzone small {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .hidden-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+            padding: 0;
+            margin: -1px;
+        }
+
+        /* File chip */
+        .file-list {
+            margin-top: 10px
+        }
+
+        .filechip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 10px;
+            background: color-mix(in srgb, var(--primary) 8%, transparent);
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .filechip .name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .filechip .meta {
+            color: var(--muted)
+        }
+
+        .filechip button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--muted);
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .filechip button:hover {
+            background: color-mix(in srgb, var(--error) 12%, transparent);
+            color: var(--error)
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 220px;
+            resize: vertical;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            outline: none;
+        }
+
+        textarea.small {
+            min-height: 120px
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent)
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px
+        }
+
+        button {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform .02s ease, border-color .2s ease, background .2s ease;
+        }
+
+        button:hover {
+            border-color: var(--primary)
+        }
+
+        button:active {
+            transform: translateY(1px)
+        }
+
+        button.primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary)
+        }
+
+        button.primary:hover {
+            background: var(--primary-strong);
+            border-color: var(--primary-strong)
+        }
+
+        button[disabled] {
+            opacity: .6;
+            cursor: not-allowed
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 20px 0
+        }
+
+        .result p {
+            margin: 0 0 8px 0
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: color-mix(in srgb, var(--primary) 8%, transparent)
+        }
+
+        .badge.ok {
+            border-color: color-mix(in srgb, var(--ok) 30%, var(--border));
+            background: color-mix(in srgb, var(--ok) 15%, transparent)
+        }
+
+        .badge.warn {
+            border-color: color-mix(in srgb, var(--warn) 30%, var(--border));
+            background: color-mix(in srgb, var(--warn) 15%, transparent)
+        }
+
+        .badge.error {
+            border-color: color-mix(in srgb, var(--error) 30%, var(--border));
+            background: color-mix(in srgb, var(--error) 15%, transparent)
+        }
+
+        .badge.produtivo {
+            border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+            background: color-mix(in srgb, var(--ok) 12%, transparent);
+            color: var(--ok);
+            font-weight: 500;
+        }
+
+        .badge.improdutivo {
+            border-color: color-mix(in srgb, var(--warn) 40%, var(--border));
+            background: color-mix(in srgb, var(--warn) 12%, transparent);
+            color: var(--warn);
+            font-weight: 500;
+        }
+
+        pre {
+            margin: 0;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--card) 90%, black 10%);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px
+        }
+
+        .footer {
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: right
+        }
+
+        /* Loader */
+        .loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 0;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Estados de visibilidade */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Mensagem de erro */
+        .error-message {
+            padding: 12px;
+            background: color-mix(in srgb, var(--error) 10%, transparent);
+            border: 1px solid color-mix(in srgb, var(--error) 30%, var(--border));
+            border-radius: 8px;
+            color: var(--error);
+            margin-top: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="card">
+            <h1>Classificar e sugerir resposta</h1>
+            <p class="description">Escolha <strong>Texto</strong> ou <strong>Arquivo</strong>, preencha e clique em
+                <strong>Processar</strong>.
+            </p>
+
+            <!-- TABS -->
+            <div class="tabs" role="tablist" aria-label="Modo de envio">
+                <button id="tab-texto" class="tab" role="tab" aria-selected="true"
+                    aria-controls="panel-texto">Texto</button>
+                <button id="tab-arquivo" class="tab" role="tab" aria-selected="false"
+                    aria-controls="panel-arquivo">Arquivo</button>
+            </div>
+
+            <form id="form" novalidate>
+                <!-- Painel TEXTO -->
+                <div id="panel-texto" class="panel active" role="tabpanel" aria-labelledby="tab-texto">
+                    <div class="group">
+                        <label for="text">Conteúdo do e-mail</label>
+                        <textarea id="text" name="text" placeholder="Cole o texto do e-mail aqui..."></textarea>
+                        <div class="hint">Use este modo para colar o conteúdo do e-mail manualmente.</div>
+                    </div>
+                </div>
+
+                <!-- Painel ARQUIVO -->
+                <div id="panel-arquivo" class="panel" role="tabpanel" aria-labelledby="tab-arquivo">
+                    <div class="group">
+                        <!-- input de arquivo fica escondido (mas acessível) -->
+                        <input id="file" class="hidden-input" type="file" accept=".txt,.pdf" />
+                        <div id="dropzone" class="dropzone" role="button" tabindex="0"
+                            aria-label="Envie um arquivo .txt ou .pdf">
+                            <div><strong>Upload de arquivo</strong></div>
+                            <div>Arraste e solte aqui, ou <u>clique</u> para selecionar</div>
+                            <small>(.txt ou .pdf • máx. 10MB)</small>
+                        </div>
+                        <div id="fileList" class="file-list" aria-live="polite"></div>
+                        <div class="hint">PDFs escaneados (apenas imagem) podem não ter texto extraível.</div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="submitBtn" type="submit" class="primary">Processar</button>
+                </div>
+            </form>
+
+            <hr />
+
+            <!-- Loader -->
+            <div id="loader" class="loader hidden">
+                <div class="spinner"></div>
+                <span>Processando...</span>
+            </div>
+
+            <!-- Mensagem de erro -->
+            <div id="errorMessage" class="error-message hidden"></div>
+
+            <!-- Resultados -->
+            <div id="result" class="result hidden">
+                <p><strong>Categoria:</strong> <span id="category" class="badge">—</span></p>
+
+                <div class="group">
+                    <label for="analyzed">Conteúdo analisado (somente leitura)</label>
+                    <textarea id="analyzed" class="small" readonly
+                        placeholder="O texto analisado aparecerá aqui…"></textarea>
+                </div>
+
+                <p><strong>Resposta sugerida:</strong></p>
+                <pre id="reply">—</pre>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Tabs
+        const tabTexto = document.getElementById( 'tab-texto' );
+        const tabArquivo = document.getElementById( 'tab-arquivo' );
+        const panelTexto = document.getElementById( 'panel-texto' );
+        const panelArquivo = document.getElementById( 'panel-arquivo' );
+        let activeTab = 'texto';
+        function activateTab( which ) {
+            activeTab = which;
+            const isTexto = which === 'texto';
+            tabTexto.setAttribute( 'aria-selected', String( isTexto ) );
+            tabArquivo.setAttribute( 'aria-selected', String( !isTexto ) );
+            panelTexto.classList.toggle( 'active', isTexto );
+            panelArquivo.classList.toggle( 'active', !isTexto );
+            ( isTexto ? panelTexto : panelArquivo ).focus?.();
+        }
+        tabTexto.addEventListener( 'click', () => activateTab( 'texto' ) );
+        tabArquivo.addEventListener( 'click', () => activateTab( 'arquivo' ) );
+
+        // Form & status
+        const form = document.getElementById( 'form' );
+        const submitBtn = document.getElementById( 'submitBtn' );
+        const fileInput = document.getElementById( 'file' );
+        const dropzone = document.getElementById( 'dropzone' );
+        const fileList = document.getElementById( 'fileList' );
+        const textEl = document.getElementById( 'text' );
+        const analyzedEl = document.getElementById( 'analyzed' );
+        const categoryEl = document.getElementById( 'category' );
+        const replyEl = document.getElementById( 'reply' );
+        const loader = document.getElementById( 'loader' );
+        const errorMessage = document.getElementById( 'errorMessage' );
+        const result = document.getElementById( 'result' );
+
+        // Funções para controlar estados da UI
+        function showLoader() {
+            loader.classList.remove( 'hidden' );
+            errorMessage.classList.add( 'hidden' );
+            result.classList.add( 'hidden' );
+        }
+
+        function showError( message ) {
+            loader.classList.add( 'hidden' );
+            errorMessage.textContent = message;
+            errorMessage.classList.remove( 'hidden' );
+            result.classList.add( 'hidden' );
+        }
+
+        function showResult( data ) {
+            loader.classList.add( 'hidden' );
+            errorMessage.classList.add( 'hidden' );
+
+            const category = data.category ?? '—';
+            categoryEl.textContent = category;
+
+            // Remove classes anteriores e adiciona classe baseada na categoria
+            categoryEl.className = 'badge';
+            if ( category === 'Produtivo' ) {
+                categoryEl.classList.add( 'produtivo' );
+            } else if ( category === 'Improdutivo' ) {
+                categoryEl.classList.add( 'improdutivo' );
+            }
+
+            replyEl.textContent = data.reply ?? '—';
+            analyzedEl.value = data.used_text ?? '';
+
+            result.classList.remove( 'hidden' );
+        }
+
+        function hideAllResults() {
+            loader.classList.add( 'hidden' );
+            errorMessage.classList.add( 'hidden' );
+            result.classList.add( 'hidden' );
+        }
+
+        // Estado do arquivo selecionado
+        let chosenFile = null;
+        const MAX_BYTES = 10 * 1024 * 1024; // 10MB
+
+        function isAllowedFile( file ) {
+            if ( !file ) return false;
+            const name = file.name.toLowerCase();
+            const type = ( file.type || '' ).toLowerCase();
+            const okType = type.includes( 'pdf' ) || type.includes( 'text' ) || name.endsWith( '.pdf' ) || name.endsWith( '.txt' );
+            const okSize = file.size <= MAX_BYTES;
+            return okType && okSize;
+        }
+
+        function renderFileChip() {
+            fileList.innerHTML = '';
+            if ( !chosenFile ) return;
+            const kb = Math.max( 1, Math.round( chosenFile.size / 1024 ) );
+            const el = document.createElement( 'div' );
+            el.className = 'filechip';
+            el.innerHTML = `
+          <span class="name" title="${ chosenFile.name }">${ chosenFile.name }</span>
+          <span class="meta">• ${ kb } KB</span>
+          <button type="button" aria-label="Remover arquivo">✕</button>
+        `;
+            el.querySelector( 'button' ).addEventListener( 'click', () => {
+                chosenFile = null;
+                fileInput.value = '';
+                fileList.innerHTML = '';
+            } );
+            fileList.appendChild( el );
+        }
+
+        function setChosenFile( file ) {
+            if ( !isAllowedFile( file ) ) {
+                alert( 'Arquivo inválido. Envie .txt ou .pdf de até 10MB.' );
+                return;
+            }
+            chosenFile = file;
+
+            // Sincroniza com o input
+            const dt = new DataTransfer();
+            dt.items.add( file );
+            fileInput.files = dt.files;
+
+            renderFileChip();
+        }
+
+        // Dropzone
+        dropzone.addEventListener( 'click', () => fileInput.click() );
+        dropzone.addEventListener( 'keydown', ( e ) => {
+            if ( e.key === 'Enter' || e.key === ' ' ) { e.preventDefault(); fileInput.click(); }
+        } );
+        fileInput.addEventListener( 'change', () => {
+            const f = fileInput.files?.[ 0 ];
+            if ( f ) setChosenFile( f );
+        } );
+        [ 'dragenter', 'dragover' ].forEach( evt => {
+            dropzone.addEventListener( evt, ( e ) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.add( 'highlight' ); } );
+        } );
+        [ 'dragleave', 'drop' ].forEach( evt => {
+            dropzone.addEventListener( evt, ( e ) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.remove( 'highlight' ); } );
+        } );
+        dropzone.addEventListener( 'drop', ( e ) => {
+            const file = e.dataTransfer?.files?.[ 0 ];
+            if ( file ) setChosenFile( file );
+        } );
+
+        // Submit
+        form.addEventListener( 'submit', async ( e ) => {
+            e.preventDefault();
+
+            // Mostra loader e desabilita botão
+            showLoader();
+            submitBtn.disabled = true;
+
+            try {
+                let res, data;
+
+                if ( activeTab === 'arquivo' ) {
+                    if ( !chosenFile ) {
+                        showError( 'Selecione um arquivo .txt ou .pdf' );
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append( 'file', chosenFile );
+                    res = await fetch( '/api/analyze-file', { method: 'POST', body: formData } );
+                } else {
+                    const text = ( textEl.value || '' ).trim();
+                    if ( !text ) {
+                        showError( 'Informe o texto do e-mail' );
+                        return;
+                    }
+                    res = await fetch( '/api/analyze', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify( { text } )
+                    } );
+                }
+
+                if ( !res.ok ) {
+                    const errorData = await res.json().catch( () => ( { detail: 'Erro desconhecido' } ) );
+                    showError( errorData.detail || 'Falha inesperada' );
+                    return;
+                }
+
+                data = await res.json();
+                showResult( data );
+
+            } catch ( err ) {
+                showError( 'Erro de conexão. Verifique sua internet e tente novamente.' );
+                console.error( 'Erro:', err );
+            } finally {
+                submitBtn.disabled = false;
+            }
+        } );
+    </script>
+</body>
+
+</html>
